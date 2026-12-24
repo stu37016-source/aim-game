@@ -1076,8 +1076,9 @@
 
   const spawnHeadOrb = (prevX) => {
     const lim = use3D ? 5.5 : Math.min(W * 0.32, 260);
-    let nx = (Math.random() - 0.5) * lim * 1.4;
-    if (prevX !== undefined) nx = clamp(prevX + (Math.random() < 0.5 ? -1 : 1) * (use3D ? 2.2 : 110), -lim, lim);
+    let nx = (Math.random() * 2 - 1) * lim * 0.85;
+    // ลูกใหม่ต้องห่างจากจุดเดิมเสมอ
+    while (prevX !== undefined && Math.abs(nx - prevX) < (use3D ? 2.0 : 80)) nx = (Math.random() * 2 - 1) * lim * 0.85;
     if (use3D) {
       if (!headOrb) { const mesh = new THREE.Mesh(smallRedGeo, redMat); targetGroup.add(mesh); headOrb = { mesh }; }
       headOrb.mesh.position.set(nx, 2.05, -13.8);
