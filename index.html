@@ -1184,30 +1184,35 @@
   };
   const pad = document.createElement('div');
   pad.className = 'hidden';
-  pad.innerHTML = '<div data-k="j" style="position:fixed;z-index:30;left:max(5%,env(safe-area-inset-left));bottom:18px;width:136px;height:136px;border-radius:50%;border:3px solid rgba(37,214,255,.8);background:rgba(10,32,58,.55);touch-action:none"><div data-k="knob" style="position:absolute;left:38px;top:38px;width:54px;height:54px;border-radius:50%;background:rgba(37,214,255,.9);pointer-events:none"></div></div><button type="button" class="fire-btn" data-k="c" style="right:27%;bottom:18px;width:74px;height:74px;font-size:15px">ย่อ</button>';
+  pad.innerHTML = '<div data-k="z" style="position:fixed;z-index:29;left:0;bottom:0;width:45%;height:72%;touch-action:none"></div><div data-k="j" style="position:fixed;z-index:30;left:max(5%,env(safe-area-inset-left));bottom:18px;width:136px;height:136px;border-radius:50%;pointer-events:none;border:3px solid rgba(37,214,255,.8);background:rgba(10,32,58,.55);touch-action:none"><div data-k="knob" style="position:absolute;left:38px;top:38px;width:54px;height:54px;border-radius:50%;background:rgba(37,214,255,.9);pointer-events:none"></div></div><button type="button" class="fire-btn" data-k="c" style="right:27%;bottom:18px;width:74px;height:74px;font-size:15px">ย่อ</button>';
   document.body.appendChild(pad);
   const stick = pad.querySelector('[data-k="j"]'), knob = pad.querySelector('[data-k="knob"]'), crouchBtn = pad.querySelector('[data-k="c"]');
   let stickId = null;
   function setStick(x, y) { jx = x; jy = y; knob.style.transform = `translate(${x * 42}px, ${y * 42}px)`; }
+  const zone = pad.querySelector('[data-k="z"]');
+  let baseX = 0, baseY = 0;
+  // ปล่อยนิ้วแล้วจอยกลับมุมซ้ายล่าง
+  const homeStick = () => { stick.style.left = 'max(5%,env(safe-area-inset-left))'; stick.style.top = ''; stick.style.bottom = '18px'; };
+  const moveBase = (x, y) => { baseX = x; baseY = y; stick.style.left = (x - 68) + 'px'; stick.style.top = (y - 68) + 'px'; stick.style.bottom = 'auto'; };
   const dragStick = (e) => {
-    const r = stick.getBoundingClientRect();
-    let x = (e.clientX - r.left - r.width / 2) / 46, y = (e.clientY - r.top - r.height / 2) / 46;
-    const len = Math.hypot(x, y);
-    if (len > 1) { x /= len; y /= len; }
-    setStick(x, y);
+    let dx = e.clientX - baseX, dy = e.clientY - baseY;
+    const len = Math.hypot(dx, dy), max = 46;
+    // ลากเกินวง จอยจะเลื่อนตามนิ้ว
+    if (len > max) { moveBase(baseX + dx * (1 - max / len), baseY + dy * (1 - max / len)); dx *= max / len; dy *= max / len; }
+    setStick(dx / max, dy / max);
   };
-  stick.addEventListener('pointerdown', (e) => { e.preventDefault(); if (stickId !== null) return; stickId = e.pointerId; try { stick.setPointerCapture(e.pointerId); } catch {} dragStick(e); });
-  stick.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) dragStick(e); });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => stick.addEventListener(t, (e) => { if (e.pointerId === stickId) { stickId = null; setStick(0, 0); } }));
+  zone.addEventListener('pointerdown', (e) => { e.preventDefault(); if (stickId !== null) return; stickId = e.pointerId; try { zone.setPointerCapture(e.pointerId); } catch {} moveBase(e.clientX, e.clientY); setStick(0, 0); });
+  zone.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) dragStick(e); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => zone.addEventListener(t, (e) => { if (e.pointerId === stickId) { stickId = null; setStick(0, 0); homeStick(); } }));
   const setCrouch = (v) => { crouch = v; crouchBtn.classList.toggle('pressed', v); };
   crouchBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); try { crouchBtn.setPointerCapture(e.pointerId); } catch {} setCrouch(true); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => crouchBtn.addEventListener(t, () => setCrouch(false)));
-  [stick, crouchBtn].forEach(el => ['touchstart', 'touchmove', 'touchend'].forEach(t => el.addEventListener(t, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false })));
+  [zone, crouchBtn].forEach(el => ['touchstart', 'touchmove', 'touchend'].forEach(t => el.addEventListener(t, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false })));
   const updateExtra = (dt) => {
     const playing = state === 'playing' && !hudEdit;
     const mv = cfg.mode === 'movement';
     pad.classList.toggle('hidden', !(mv && playing));
-    if (!playing && (crouch || jx || jy)) { stickId = null; setStick(0, 0); setCrouch(false); }
+    if (!playing && (crouch || jx || jy)) { stickId = null; setStick(0, 0); homeStick(); setCrouch(false); }
     if (mv && playing) {
       const speed = crouch ? 1.8 : 4, dead = Math.hypot(jx, jy) < 0.18;
       const want = dead ? 0 : jx * speed, wantZ = dead ? 0 : jy * speed;
