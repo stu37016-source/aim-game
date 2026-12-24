@@ -814,6 +814,7 @@
   };
 
   const spawnPopupPx = (x, y, text, color = '#fff') => {
+    return; // ปิดเอฟเฟกต์ ไม่ให้เสียสมาธิ
     const el = document.createElement('div');
     el.className = 'dmg-pop';
     el.textContent = text;
@@ -1022,6 +1023,7 @@
   };
 
   const spawnBurst3D = (pos, colorHex, count = 12) => {
+    return; // ปิดเอฟเฟกต์ ไม่ให้เสียสมาธิ
     if (!use3D) return;
     const mat = new THREE.MeshBasicMaterial({ color: colorHex });
     for (let i = 0; i < count; i++) {
