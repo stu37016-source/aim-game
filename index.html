@@ -6,8 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>Aim Lab Mobile Suite v8 (3D)</title>
-<meta name="description" content="เกมฝึกเล็ง 3D บนมือถือ เล่นฟรีในเบราว์เซอร์ มี 5 โหมด ปรับความเร็วจอ เป้าเล็ง และปุ่มยิงได้" />
-<meta property="og:description" content="เกมฝึกเล็ง 3D บนมือถือ เล่นฟรีในเบราว์เซอร์ มี 5 โหมด ปรับความเร็วจอ เป้าเล็ง และปุ่มยิงได้" />
+<meta name="description" content="เกมฝึกเล็ง 3D บนมือถือ เล่นฟรีในเบราว์เซอร์ มี 8 โหมด ปรับความเร็วจอ เป้าเล็ง และปุ่มยิงได้" />
+<meta property="og:description" content="เกมฝึกเล็ง 3D บนมือถือ เล่นฟรีในเบราว์เซอร์ มี 8 โหมด ปรับความเร็วจอ เป้าเล็ง และปุ่มยิงได้" />
 <style>#nojs::before{content:"หน้านี้เป็นแค่ตัวอย่างไฟล์ เกมยังไม่ทำงาน ให้เปิดไฟล์ด้วย Chrome หรือ Safari"}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
@@ -682,7 +682,16 @@
       id: 'headshot', name: 'Headshot', tag: '3D • 01:00', auto: false, dur: 60,
       desc: 'ห้องเทาเข้มมินิมอล เป้าแดงเล็กแนวระดับหัวสำหรับฝึก Micro-Adjust & Flick',
       icon: '<svg width="56" height="56" viewBox="0 0 60 60"><rect x="4" y="41" width="52" height="13" fill="#2b3038"/><line x1="4" y1="30" x2="56" y2="30" stroke="#64748b" stroke-dasharray="3 3"/><circle cx="30" cy="30" r="6.5" fill="#ef4444"/><circle cx="30" cy="30" r="1.8" fill="#fff"/></svg>'
-    }
+    },
+    { id: 'reflex', name: 'Reflex', tag: 'FLICK • 01:00', auto: false, dur: 60,
+      desc: 'เป้าโผล่ทีละลูกแล้วหายเร็ว ยิงให้ทัน ดูเวลาตอบสนองเฉลี่ยตอนจบ',
+      icon: '<svg width="56" height="56" viewBox="0 0 60 60"><circle cx="30" cy="30" r="12" fill="#ef4444"/><circle cx="30" cy="30" r="20" fill="none" stroke="#ffe600" stroke-width="3"/></svg>' },
+    { id: 'microshot', name: 'Microshot', tag: 'AIM • 01:00', auto: false, dur: 60,
+      desc: 'ลูกเล็ก 5 ลูกอยู่ใกล้กันกลางจอ ฝึกความแม่น',
+      icon: '<svg width="56" height="56" viewBox="0 0 60 60"><circle cx="22" cy="24" r="4" fill="#25d6ff"/><circle cx="37" cy="22" r="4" fill="#25d6ff"/><circle cx="30" cy="34" r="4" fill="#25d6ff"/><circle cx="20" cy="40" r="4" fill="#25d6ff"/><circle cx="41" cy="38" r="4" fill="#25d6ff"/></svg>' },
+    { id: 'movement', name: 'Movement', tag: 'RIFLE • 01:30', auto: false, dur: 90,
+      desc: 'เดินซ้าย/ขวา หยุดแล้วยิง เดินยิงกระสุนกระจาย 1-3 นัดแรกตรง กดปุ่มย่อค้างช่วยให้แม่นขึ้น',
+      icon: '<svg width="56" height="56" viewBox="0 0 60 60"><circle cx="30" cy="20" r="9" fill="#ef4444"/><path d="M6 45l10-7v14zM54 45l-10-7v14z" fill="#25d6ff"/></svg>' }
   ];
 
   const getDefaults = () => ({
@@ -1011,15 +1020,15 @@
 
   const applyEnvironment = () => {
     if (!use3D) return;
-    const isBright = cfg.mode === 'gridshot' || cfg.mode === 'switchtrack';
-    const isDark = cfg.mode === 'strafetrack' || cfg.mode === 'headshot';
+    const isBright = cfg.mode === 'gridshot' || cfg.mode === 'switchtrack' || cfg.mode === 'microshot';
+    const isDark = ['strafetrack', 'headshot', 'reflex', 'movement'].includes(cfg.mode);
     brightArenaGroup.visible = isBright;
     darkArenaGroup.visible = isDark;
     hordeArenaGroup.visible = cfg.mode === 'hordeshot';
     scene.background = new THREE.Color(isBright ? 0x38a3f1 : (isDark ? 0x15181e : 0x112238));
     hemiLight.intensity = isDark ? 0.55 : 1.05;
     dirLight.intensity = isDark ? 0.45 : 0.95;
-    gunGroup.visible = !isDark && !getModeObj().auto;
+    gunGroup.visible = (!isDark || cfg.mode === 'movement') && !getModeObj().auto;
   };
 
   const spawnBurst3D = (pos, colorHex, count = 12) => {
@@ -1106,6 +1115,108 @@
     }
   };
 
+  // =========================================================
+  // Reflex / Microshot / Movement
+  // =========================================================
+  const EXTRA = { reflex: { n: 1, r: 0.5 }, microshot: { n: 5, r: 0.22 }, movement: { n: 3, r: 0.35 } };
+  let extras = [], reactTimes = [];
+  let px = 0, vel = 0, crouch = false, moveL = false, moveR = false, burst = 0, sinceShot = 9, recP = 0, recY = 0;
+  const camY = () => (cfg.mode === 'movement' && crouch ? 1.35 : 1.8);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const spawnExtra = (avoid) => {
+    const m = cfg.mode, r = EXTRA[m].r;
+    let x = 0, y = 1.8;
+    for (let i = 0; i < 60; i++) {
+      if (m === 'reflex') { x = rnd(-4.2, 4.2); y = rnd(1.0, 3.6); }
+      else if (m === 'microshot') { x = rnd(-1.7, 1.7); y = rnd(1.0, 2.9); }
+      else { x = rnd(-5, 5); y = 1.95; }
+      const gap = m === 'microshot' ? 0.6 : 1.8;
+      if (extras.every(o => Math.hypot(o.x - x, o.y - y) > gap) && (!avoid || Math.hypot(avoid.x - x, avoid.y - y) > gap)) break;
+    }
+    const o = { x, y, r, age: 0 };
+    if (use3D) {
+      o.mesh = new THREE.Mesh(sphereGeo, m === 'microshot' ? cyanMat : redMat);
+      o.mesh.scale.setScalar(r / 0.55);
+      o.mesh.position.set(x, y, -12);
+      targetGroup.add(o.mesh);
+    }
+    extras.push(o);
+  };
+  const removeExtra = (i) => { const o = extras.splice(i, 1)[0]; if (use3D) targetGroup.remove(o.mesh); spawnExtra(o); };
+  const toScreen = (o) => ({ x: W * 0.5 + (o.x - px) * 40 - (yaw + recY) * 260, y: H * 0.46 - (o.y - camY()) * 40 - (pitch + recP) * 260 });
+  const resetExtra = () => {
+    extras = []; reactTimes = []; px = 0; vel = 0; crouch = false; moveL = moveR = false; burst = 0; sinceShot = 9; recP = 0; recY = 0;
+    if (EXTRA[cfg.mode]) for (let i = 0; i < EXTRA[cfg.mode].n; i++) spawnExtra();
+  };
+  const fireExtra = () => {
+    let ax = 0, ay = 0;
+    if (cfg.mode === 'movement') {
+      if (sinceShot > 0.35) burst = 0;
+      sinceShot = 0;
+      const moving = Math.abs(vel) > 0.6;
+      let spread = moving ? 0.09 : (burst < 3 ? 0.001 : Math.min(0.045, (burst - 2) * 0.007));
+      if (crouch) spread *= 0.5;
+      const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * spread;
+      ax = Math.cos(a) * d; ay = Math.sin(a) * d;
+    }
+    let idx = -1;
+    if (use3D) {
+      const t = Math.tan(34 * Math.PI / 180);
+      raycaster.setFromCamera(new THREE.Vector2(Math.tan(ax) / (t * camera.aspect), Math.tan(ay) / t), camera);
+      const res = raycaster.intersectObjects(extras.map(o => o.mesh), false);
+      if (res.length) idx = extras.findIndex(o => o.mesh === res[0].object);
+    } else {
+      idx = extras.findIndex(o => { const p = toScreen(o); return Math.hypot(W * 0.5 + ax * 260 - p.x, H * 0.5 - ay * 260 - p.y) <= o.r * 40 + 6; });
+    }
+    if (cfg.mode === 'movement') {
+      const k = crouch ? 0.6 : 1;
+      recP = Math.min(0.2, recP + (burst < 3 ? 0.003 : 0.016) * k);
+      if (burst > 7) recY = clamp(recY + Math.sin(burst * 0.7) * 0.008 * k, -0.06, 0.06);
+      burst++;
+    }
+    if (idx < 0) return false;
+    hits++;
+    if (cfg.mode === 'reflex') { reactTimes.push(extras[idx].age); score += 100 + Math.round(Math.max(0, 1.3 - extras[idx].age) * 100); }
+    else score += 100;
+    sfx.shatter(); showHitmarker('body'); removeExtra(idx);
+    return true;
+  };
+  const pad = document.createElement('div');
+  pad.className = 'hidden';
+  pad.innerHTML = '<button type="button" class="fire-btn" data-k="l" style="left:4%;bottom:18px;width:84px;height:84px;font-size:26px">◀</button><button type="button" class="fire-btn" data-k="r" style="left:calc(4% + 104px);bottom:18px;width:84px;height:84px;font-size:26px">▶</button><button type="button" class="fire-btn" data-k="c" style="right:27%;bottom:18px;width:74px;height:74px;font-size:15px">ย่อ</button>';
+  document.body.appendChild(pad);
+  pad.querySelectorAll('button').forEach(b => {
+    const k = b.dataset.k;
+    const set = (v) => { if (k === 'l') moveL = v; else if (k === 'r') moveR = v; else crouch = v; b.classList.toggle('pressed', v); };
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} set(true); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, () => set(false)));
+    ['touchstart', 'touchmove', 'touchend'].forEach(t => b.addEventListener(t, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false }));
+  });
+  const updateExtra = (dt) => {
+    const playing = state === 'playing' && !hudEdit;
+    const mv = cfg.mode === 'movement';
+    pad.classList.toggle('hidden', !(mv && playing));
+    if (!playing) { moveL = moveR = crouch = false; }
+    if (mv && playing) {
+      const want = (moveR - moveL) * (crouch ? 1.8 : 4);
+      vel += clamp(want - vel, -36 * dt, 36 * dt);
+      px = clamp(px + vel * dt, -3.5, 3.5);
+      sinceShot += dt;
+      if (sinceShot > 0.18) { const k = Math.max(0, 1 - dt * 9); recP *= k; recY *= k; }
+      pad.querySelector('[data-k="c"]').classList.toggle('pressed', crouch);
+    }
+    if (cfg.mode === 'reflex' && playing && extras[0]) {
+      extras[0].age += dt;
+      if (extras[0].age > 1.2) { shots++; removeExtra(0); updateHUD(); }
+    }
+    if (use3D) camera.position.set(mv ? px : 0, mv ? camY() : 1.8, 0);
+  };
+  const drawExtra = () => {
+    if (!EXTRA[cfg.mode]) return;
+    fbCtx.fillStyle = cfg.mode === 'microshot' ? '#25d6ff' : '#ef4444';
+    for (const o of extras) { const p = toScreen(o); fbCtx.beginPath(); fbCtx.arc(p.x, p.y, o.r * 40, 0, Math.PI * 2); fbCtx.fill(); }
+  };
+
   const resetEntities = () => {
     if (use3D) {
       while (targetGroup.children.length) targetGroup.remove(targetGroup.children[0]);
@@ -1115,6 +1226,7 @@
     gridOrbs = []; switchOrbs = []; strafeOrb = null; headOrb = null; bots = []; fxItems = [];
     strafeBoost = 0; trackTickT = 0;
     applyEnvironment();
+    resetExtra();
     if (cfg.mode === 'gridshot') for (let i = 0; i < 3; i++) spawnGridOrb();
     else if (cfg.mode === 'switchtrack') for (let i = 0; i < 3; i++) spawnSwitchOrb(i);
     else if (cfg.mode === 'hordeshot') { spawnBot('left', 0.45); spawnBot('right', 0.55); spawnBot('left', 0.12); }
@@ -1130,7 +1242,9 @@
     resumeAudio(); shots++; recoil = 1.0; muzzleT = 0.055; sfx.shoot();
     let hitAny = false;
 
-    if (use3D) {
+    if (EXTRA[cfg.mode]) {
+      hitAny = fireExtra();
+    } else if (use3D) {
       raycaster.setFromCamera(centerNDC, camera);
       if (cfg.mode === 'gridshot') {
         const res = raycaster.intersectObjects(gridOrbs.map(o => o.mesh), false);
@@ -1249,7 +1363,7 @@
     const prev = safeNum(cfg.best[cfg.mode], 0);
     const isNew = score > prev;
     if (isNew) { cfg.best[cfg.mode] = score; saveCfg(); }
-    document.getElementById('res-mode').textContent = getModeObj().name.toUpperCase();
+    document.getElementById('res-mode').textContent = getModeObj().name.toUpperCase() + (cfg.mode === 'reflex' && reactTimes.length ? ' • ตอบสนองเฉลี่ย ' + Math.round(reactTimes.reduce((a, b) => a + b, 0) / reactTimes.length * 1000) + ' ms' : '');
     document.getElementById('res-score').textContent = score.toLocaleString();
     document.getElementById('res-acc').textContent = acc + '%';
     document.getElementById('res-hm').textContent = `${hits} / ${shots}`;
@@ -1387,12 +1501,13 @@
       if (timeLeft <= 0) { timeLeft = 0; endRound(); }
       const s = Math.max(0, Math.ceil(timeLeft));
       document.getElementById('hud-time').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
-      if (fireHeld && cfg.mode === 'gridshot') { autoFireT -= dt; if (autoFireT <= 0) { autoFireT = 0.14; fireShot(); } }
+      if (fireHeld && (cfg.mode === 'gridshot' || cfg.mode === 'movement')) { autoFireT -= dt; if (autoFireT <= 0) { autoFireT = cfg.mode === 'movement' ? 0.1 : 0.14; fireShot(); } }
     }
 
+    updateExtra(dt);
     if (use3D) {
-      camera.rotation.y = yaw;
-      camera.rotation.x = pitch;
+      camera.rotation.y = yaw + recY;
+      camera.rotation.x = pitch + recP;
       gunGroup.position.set(pistolBasePos.x, pistolBasePos.y + recoil * 0.03, pistolBasePos.z + recoil * 0.14);
       gunGroup.rotation.x = recoil * 0.22;
       muzzleMesh.visible = muzzleT > 0;
@@ -1467,6 +1582,7 @@
       // Graceful 2D Canvas Fallback
       fbCtx.fillStyle = (cfg.mode === 'strafetrack' || cfg.mode === 'headshot') ? '#181c21' : '#122c4d';
       fbCtx.fillRect(0, 0, W, H);
+      drawExtra();
       if (cfg.mode === 'hordeshot') {
         const wallW = Math.max(48, W * 0.12);
         fbCtx.fillStyle = '#334155'; fbCtx.fillRect(W * 0.04, H * 0.18, wallW, H * 0.54); fbCtx.fillRect(W * 0.96 - wallW, H * 0.18, wallW, H * 0.54);
