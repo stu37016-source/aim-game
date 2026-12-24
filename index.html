@@ -1039,7 +1039,7 @@
     const pick = free[Math.floor(Math.random() * free.length)] || { c: 1, r: 1 };
     if (use3D) {
       const mesh = new THREE.Mesh(sphereGeo, cyanMat);
-      mesh.position.set((pick.c - 1.5) * 2.0, 1.85 + (pick.r - 1.5) * 1.45, -11.5);
+      mesh.position.set((pick.c - 1.5) * 2.0, 0.85 + pick.r * 1.2, -11.5);
       mesh.scale.setScalar(0.35);
       targetGroup.add(mesh);
       gridOrbs.push({ c: pick.c, r: pick.r, mesh, scale: 0.35 });
