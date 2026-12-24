@@ -1513,13 +1513,13 @@
   document.getElementById('h-op').oninput = e => { cfg.hud.opacity = clamp(parseInt(e.target.value, 10), 20, 100); applyFireButtons(); syncSettingsUI(); saveCfg(); };
   document.getElementById('h-lshow').onchange = e => { cfg.hud.lShow = e.target.checked; applyFireButtons(); saveCfg(); };
 
-  const enterEdit = () => { hudEdit = true; modalEl.classList.add('hidden'); menuEl.classList.add('hidden'); hudEl.classList.remove('hidden'); editBarEl.classList.remove('hidden'); applyFireButtons(); };
+  const enterEdit = () => { hudEdit = true; pauseEl.classList.add('hidden'); modalEl.classList.add('hidden'); menuEl.classList.add('hidden'); hudEl.classList.remove('hidden'); editBarEl.classList.remove('hidden'); applyFireButtons(); };
   const resetHud = () => { cfg.hud = getDefaults().hud; saveCfg(); syncSettingsUI(); applyFireButtons(); };
   document.getElementById('btn-hud-edit').onclick = enterEdit;
   document.getElementById('btn-enter-edit').onclick = enterEdit;
   document.getElementById('btn-reset-hud').onclick = resetHud;
   document.getElementById('btn-reset-hud-modal').onclick = resetHud;
-  document.getElementById('btn-done-hud').onclick = () => { hudEdit = false; editBarEl.classList.add('hidden'); saveCfg(); if (state === 'menu') { hudEl.classList.add('hidden'); menuEl.classList.remove('hidden'); } applyFireButtons(); };
+  document.getElementById('btn-done-hud').onclick = () => { hudEdit = false; editBarEl.classList.add('hidden'); saveCfg(); if (state === 'paused') pauseEl.classList.remove('hidden'); if (state === 'menu') { hudEl.classList.add('hidden'); menuEl.classList.remove('hidden'); } applyFireButtons(); };
 
   // =========================================================
   // 8. 60fps Main Loop (Three.js or 2D Fallback)
