@@ -1502,5 +1502,16 @@
   if (mq.addEventListener) mq.addEventListener('change', check); else mq.addListener(check);
 })();
 </script>
+<script>
+(() => {
+  // กันจอซูมบน iPhone/iPad ตอนแตะรัวและลากเล็ง
+  const stop = (e) => { if (e.cancelable) e.preventDefault(); };
+  ['game-canvas', 'fallback-canvas', 'fire-right', 'fire-left'].forEach((id) => {
+    const el = document.getElementById(id);
+    ['touchstart', 'touchmove', 'touchend'].forEach((t) => el.addEventListener(t, stop, { passive: false }));
+  });
+  ['gesturestart', 'gesturechange', 'gestureend', 'dblclick'].forEach((t) => document.addEventListener(t, stop, { passive: false }));
+})();
+</script>
 </body>
 </html>
