@@ -1131,7 +1131,8 @@
   const EXTRA = { reflex: { n: 1, r: 0.5 }, microshot: { n: 5, r: 0.22 }, movement: { n: 3, r: 0.35 } };
   let extras = [], reactTimes = [];
   let px = 0, pz = 0, vel = 0, velZ = 0, jx = 0, jy = 0, crouch = false, burst = 0, sinceShot = 9, recP = 0, recY = 0;
-  const camY = () => (cfg.mode === 'movement' && crouch ? 1.35 : 1.8);
+  let crouchT = 0; // 0 = ยืน, 1 = ย่อสุด
+  const camY = () => (cfg.mode === 'movement' ? 1.8 - 0.45 * crouchT * crouchT * (3 - 2 * crouchT) : 1.8);
   const rnd = (a, b) => a + Math.random() * (b - a);
   const spawnExtra = (avoid) => {
     const m = cfg.mode, r = EXTRA[m].r;
@@ -1156,7 +1157,7 @@
   const depth = () => 40 * 12 / (12 + pz);
   const toScreen = (o) => ({ x: W * 0.5 + (o.x - px) * depth() - (yaw + recY) * 260, y: H * 0.46 - (o.y - camY()) * depth() - (pitch + recP) * 260 });
   const resetExtra = () => {
-    extras = []; reactTimes = []; px = 0; pz = 0; vel = 0; velZ = 0; crouch = false; setStick(0, 0); burst = 0; sinceShot = 9; recP = 0; recY = 0;
+    extras = []; reactTimes = []; px = 0; pz = 0; vel = 0; velZ = 0; crouch = false; crouchT = 0; setStick(0, 0); burst = 0; sinceShot = 9; recP = 0; recY = 0;
     if (EXTRA[cfg.mode]) for (let i = 0; i < EXTRA[cfg.mode].n; i++) spawnExtra();
   };
   const fireExtra = () => {
@@ -1232,6 +1233,7 @@
     stick.classList.toggle('hidden', hudEdit); zone.classList.toggle('hidden', hudEdit);
     if (!playing && (crouch || jx || jy)) { stickId = null; setStick(0, 0); homeStick(); setCrouch(false); }
     if (mv && playing) {
+      crouchT = clamp(crouchT + (crouch ? dt : -dt) / 0.3, 0, 1);
       const speed = crouch ? 1.8 : 4, dead = Math.hypot(jx, jy) < 0.18;
       const want = dead ? 0 : jx * speed, wantZ = dead ? 0 : jy * speed;
       vel += clamp(want - vel, -36 * dt, 36 * dt);
