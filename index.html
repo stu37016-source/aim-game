@@ -1490,5 +1490,17 @@
   requestAnimationFrame(animate);
 })();
 </script>
+<style>
+#rotate{display:none;position:fixed;inset:0;z-index:998;background:#07101f;color:#eef6ff;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;font:800 20px sans-serif}
+@media (orientation:portrait) and (max-width:600px){#rotate{display:flex}}
+</style>
+<div id="rotate"><div style="font-size:64px">📱↻</div><div>หมุนโทรศัพท์เป็นแนวนอนเพื่อเล่น</div><div style="font-size:13px;color:#93adc8">ถ้าหมุนแล้วจอไม่เปลี่ยน ให้ปิด "ล็อกการหมุนจอ" ก่อน</div></div>
+<script>
+(() => {
+  const mq = matchMedia('(orientation:portrait) and (max-width:600px)');
+  const check = () => { if (mq.matches) { const b = document.getElementById('btn-pause'); if (b) b.click(); } };
+  if (mq.addEventListener) mq.addEventListener('change', check); else mq.addListener(check);
+})();
+</script>
 </body>
 </html>
