@@ -479,7 +479,7 @@
 
     <div class="play-bar">
       <button type="button" class="btn primary" id="btn-start" style="flex:1;min-width:220px;padding:15px;font-size:17px;">START • เริ่มฝึก 3D</button>
-      <button type="button" class="btn" id="btn-hud-edit" style="padding:14px 18px;">✋ ปรับปุ่มยิง</button>
+      <button type="button" class="btn" id="btn-hud-edit" style="padding:14px 18px;">✋ ปรับปุ่ม</button>
     </div>
 
     <div class="deploy-note">
@@ -519,7 +519,7 @@
 <!-- Floating HUD Edit Bar -->
 <div id="edit-bar" class="hidden">
   <div class="row">
-    <span style="color:#fcd34d;font-weight:800;">✋ ลากปุ่มยิงเพื่อย้ายตำแหน่ง</span>
+    <span style="color:#fcd34d;font-weight:800;">✋ ลากปุ่มยิง/ย่อ เพื่อย้ายตำแหน่ง</span>
     <div style="display:flex;gap:8px;">
       <button type="button" class="btn" id="btn-reset-hud" style="padding:6px 12px;">รีเซ็ต</button>
       <button type="button" class="btn primary" id="btn-done-hud" style="padding:6px 14px;background:#fbbf24;color:#0f172a;">เสร็จสิ้น</button>
@@ -602,6 +602,7 @@
       <button type="button" class="btn primary" id="btn-enter-edit" style="background:linear-gradient(90deg,#f59e0b,#fbbf24);color:#0f172a;">✋ โหมดลากย้ายตำแหน่งปุ่มบนจอ</button>
       <div class="row"><span>ขนาดปุ่มยิงขวา (50%–200%)</span><input type="range" id="h-rsize" min="50" max="200" step="5"><span id="v-hrsize" class="num" style="min-width:48px;text-align:right;color:#67e8f9;"></span></div>
       <div class="row"><span>ขนาดปุ่มยิงซ้าย (50%–200%)</span><input type="range" id="h-lsize" min="50" max="200" step="5"><span id="v-hlsize" class="num" style="min-width:48px;text-align:right;color:#67e8f9;"></span></div>
+      <div class="row"><span>ขนาดปุ่มย่อ (50%–200%)</span><input type="range" id="h-csize" min="50" max="200" step="5"><span id="v-hcsize" class="num" style="min-width:48px;text-align:right;color:#67e8f9;"></span></div>
       <div class="row"><span>ความโปร่งใสปุ่ม (%)</span><input type="range" id="h-op" min="20" max="100" step="5"><span id="v-hop" class="num" style="min-width:44px;text-align:right;color:#67e8f9;"></span></div>
       <div class="row"><span>แสดงปุ่มยิงซ้าย (Left Fire)</span><input type="checkbox" id="h-lshow"></div>
       <button type="button" class="btn" id="btn-reset-hud-modal">↺ รีเซ็ตตำแหน่งและขนาดปุ่ม</button>
@@ -704,7 +705,8 @@
     invertY: false,
     cross: { style: 'cross', size: 10, gap: 4, color: '#25d6ff' },
     hud: {
-      rPct: 100, lPct: 100, opacity: 88, lShow: false,
+      rPct: 100, lPct: 100, cPct: 100, opacity: 88, lShow: false,
+      cPos: { x: 68, y: 68 },
       rPos: { x: 86, y: 76 },
       lPos: { x: 14, y: 76 }
     },
@@ -734,6 +736,8 @@
         cfg.hud.lPct = clamp(raw.hud.lPct, 50, 200);
         cfg.hud.opacity = clamp(raw.hud.opacity, 20, 100);
         cfg.hud.lShow = Boolean(raw.hud.lShow);
+        if (raw.hud.cPct) cfg.hud.cPct = clamp(raw.hud.cPct, 50, 200);
+        if (raw.hud.cPos) cfg.hud.cPos = { x: clamp(raw.hud.cPos.x, 4, 96), y: clamp(raw.hud.cPos.y, 10, 94) };
         if (raw.hud.rPos) cfg.hud.rPos = { x: clamp(raw.hud.rPos.x, 4, 96), y: clamp(raw.hud.rPos.y, 10, 94) };
         if (raw.hud.lPos) cfg.hud.lPos = { x: clamp(raw.hud.lPos.x, 4, 96), y: clamp(raw.hud.lPos.y, 10, 94) };
       }
@@ -871,6 +875,12 @@
       btn.classList.toggle('editing', hudEdit);
     };
     place(fireRight, cfg.hud.rPct, cfg.hud.rPos, show);
+    const cb = document.querySelector('[data-k="c"]');
+    if (cb) {
+      const sz = Math.round(74 * clamp(cfg.hud.cPct, 50, 200) / 100);
+      Object.assign(cb.style, { width: sz + 'px', height: sz + 'px', right: 'auto', bottom: 'auto', left: cfg.hud.cPos.x + '%', top: cfg.hud.cPos.y + '%', transform: 'translate(-50%,-50%)', opacity: String(op) });
+      cb.classList.toggle('editing', hudEdit);
+    }
     place(fireLeft, cfg.hud.lPct, cfg.hud.lPos, show && (cfg.hud.lShow || hudEdit));
   };
 
@@ -1205,13 +1215,21 @@
   zone.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) dragStick(e); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => zone.addEventListener(t, (e) => { if (e.pointerId === stickId) { stickId = null; setStick(0, 0); homeStick(); } }));
   const setCrouch = (v) => { crouch = v; crouchBtn.classList.toggle('pressed', v); };
-  crouchBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); try { crouchBtn.setPointerCapture(e.pointerId); } catch {} setCrouch(true); });
+  let dragC = null;
+  crouchBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); try { crouchBtn.setPointerCapture(e.pointerId); } catch {} if (hudEdit) { dragC = e.pointerId; return; } setCrouch(true); });
+  crouchBtn.addEventListener('pointermove', (e) => {
+    if (!hudEdit || e.pointerId !== dragC) return;
+    cfg.hud.cPos = { x: clamp(e.clientX / W * 100, 4, 96), y: clamp(e.clientY / H * 100, 10, 94) };
+    crouchBtn.style.left = cfg.hud.cPos.x + '%'; crouchBtn.style.top = cfg.hud.cPos.y + '%';
+  });
+  ['pointerup', 'pointercancel'].forEach(t => crouchBtn.addEventListener(t, () => { if (dragC !== null) { dragC = null; saveCfg(); } }));
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => crouchBtn.addEventListener(t, () => setCrouch(false)));
   [zone, crouchBtn].forEach(el => ['touchstart', 'touchmove', 'touchend'].forEach(t => el.addEventListener(t, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false })));
   const updateExtra = (dt) => {
     const playing = state === 'playing' && !hudEdit;
     const mv = cfg.mode === 'movement';
-    pad.classList.toggle('hidden', !(mv && playing));
+    pad.classList.toggle('hidden', !((mv && playing) || hudEdit));
+    stick.classList.toggle('hidden', hudEdit); zone.classList.toggle('hidden', hudEdit);
     if (!playing && (crouch || jx || jy)) { stickId = null; setStick(0, 0); homeStick(); setCrouch(false); }
     if (mv && playing) {
       const speed = crouch ? 1.8 : 4, dead = Math.hypot(jx, jy) < 0.18;
@@ -1357,6 +1375,7 @@
     set('h-rsize', 'v-hrsize', cfg.hud.rPct, '%');
     set('h-lsize', 'v-hlsize', cfg.hud.lPct, '%');
     set('h-op', 'v-hop', cfg.hud.opacity, '%');
+    set('h-csize', 'v-hcsize', cfg.hud.cPct, '%');
     document.getElementById('h-lshow').checked = cfg.hud.lShow;
     document.getElementById('btn-sound').textContent = cfg.sound ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด';
   };
@@ -1490,6 +1509,7 @@
   document.querySelectorAll('.c-dot').forEach(d => d.onclick = () => { cfg.cross.color = d.dataset.color; syncSettingsUI(); saveCfg(); });
   document.getElementById('h-rsize').oninput = e => { cfg.hud.rPct = clamp(parseInt(e.target.value, 10), 50, 200); applyFireButtons(); syncSettingsUI(); saveCfg(); };
   document.getElementById('h-lsize').oninput = e => { cfg.hud.lPct = clamp(parseInt(e.target.value, 10), 50, 200); applyFireButtons(); syncSettingsUI(); saveCfg(); };
+  document.getElementById('h-csize').oninput = e => { cfg.hud.cPct = clamp(parseInt(e.target.value, 10), 50, 200); applyFireButtons(); syncSettingsUI(); saveCfg(); };
   document.getElementById('h-op').oninput = e => { cfg.hud.opacity = clamp(parseInt(e.target.value, 10), 20, 100); applyFireButtons(); syncSettingsUI(); saveCfg(); };
   document.getElementById('h-lshow').onchange = e => { cfg.hud.lShow = e.target.checked; applyFireButtons(); saveCfg(); };
 
