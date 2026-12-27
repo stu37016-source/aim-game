@@ -465,7 +465,7 @@
         </div>
         <div>
           <div class="brand-title">AIMLAB 3D</div>
-          <div class="brand-sub" id="engine-badge">MOBILE SUITE V8 • THREE.JS</div>
+          <div class="brand-sub" id="engine-badge">MOBILE SUITE V8.9 • THREE.JS</div>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -579,10 +579,11 @@
         <div class="prev-box" style="background:#0b1220;" id="ch-prev-dark"></div>
         <div class="prev-box" style="background:#bae6fd;" id="ch-prev-light"></div>
       </div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
         <button type="button" class="tab ch-style-btn" data-style="cross">Crosshair</button>
         <button type="button" class="tab ch-style-btn" data-style="dot">Dot</button>
         <button type="button" class="tab ch-style-btn" data-style="circle">Circle</button>
+        <button type="button" class="tab ch-style-btn" data-style="block">Block</button>
       </div>
       <div class="row"><span>ขนาด (Size)</span><input type="range" id="c-size" min="4" max="24" step="1"><span id="v-csize" class="num" style="min-width:34px;text-align:right;color:#67e8f9;"></span></div>
       <div class="row"><span>ช่องว่าง (Gap)</span><input type="range" id="c-gap" min="0" max="16" step="1"><span id="v-cgap" class="num" style="min-width:34px;text-align:right;color:#67e8f9;"></span></div>
@@ -594,6 +595,7 @@
           <button type="button" class="c-dot" data-color="#ff3b5c" style="background:#ff3b5c;"></button>
           <button type="button" class="c-dot" data-color="#ffe600" style="background:#ffe600;"></button>
           <button type="button" class="c-dot" data-color="#ffffff" style="background:#ffffff;"></button>
+          <button type="button" class="c-dot" data-color="#d8ffff" style="background:#d8ffff;"></button>
         </div>
       </div>
     </div>
@@ -726,7 +728,7 @@
       cfg.accel = clamp(raw.accel, 0, 1);
       cfg.invertY = Boolean(raw.invertY);
       if (raw.cross) {
-        cfg.cross.style = ['cross', 'dot', 'circle'].includes(raw.cross.style) ? raw.cross.style : 'cross';
+        cfg.cross.style = ['cross', 'dot', 'circle', 'block'].includes(raw.cross.style) ? raw.cross.style : 'cross';
         cfg.cross.size = clamp(raw.cross.size, 4, 24);
         cfg.cross.gap = clamp(raw.cross.gap, 0, 16);
         cfg.cross.color = typeof raw.cross.color === 'string' ? raw.cross.color : '#25d6ff';
@@ -846,6 +848,11 @@
       s += `<line x1="${half + g}" y1="${half}" x2="${half + g + l}" y2="${half}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`;
       s += `<line x1="${half}" y1="${half - g - l}" x2="${half}" y2="${half - g}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`;
       s += `<line x1="${half}" y1="${half + g}" x2="${half}" y2="${half + g + l}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>`;
+    } else if (ch.style === 'block') {
+      // แท่งหนา 4 ด้าน ไม่มีจุดกลาง
+      const len = l * 0.6, th = l * 0.34;
+      [[half - g - len, half - th / 2, len, th], [half + g, half - th / 2, len, th], [half - th / 2, half - g - len, th, len], [half - th / 2, half + g, th, len]]
+        .forEach(([x, y, w, h]) => { s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`; });
     } else if (ch.style === 'circle') {
       s += `<circle cx="${half}" cy="${half}" r="${Math.max(4, l)}" fill="none" stroke="${c}" stroke-width="2"/>`;
     }
@@ -996,7 +1003,7 @@
     glCanvas.classList.add('hidden');
     fbCanvas.classList.remove('hidden');
     fbCtx = fbCanvas.getContext('2d');
-    document.getElementById('engine-badge').textContent = 'MOBILE SUITE V8 • 2D FALLBACK';
+    document.getElementById('engine-badge').textContent = 'MOBILE SUITE V8.9 • 2D FALLBACK';
   }
 
   const resize = () => {
@@ -1132,7 +1139,7 @@
   let extras = [], reactTimes = [];
   let px = 0, pz = 0, vel = 0, velZ = 0, jx = 0, jy = 0, crouch = false, burst = 0, sinceShot = 9, recP = 0, recY = 0;
   let crouchT = 0; // 0 = ยืน, 1 = ย่อสุด
-  const camY = () => (cfg.mode === 'movement' ? 1.8 - 0.45 * crouchT * crouchT * (3 - 2 * crouchT) : 1.8);
+  const camY = () => (cfg.mode === 'movement' ? 1.8 - 0.8 * crouchT * crouchT * (3 - 2 * crouchT) : 1.8);
   const rnd = (a, b) => a + Math.random() * (b - a);
   const spawnExtra = (avoid) => {
     const m = cfg.mode, r = EXTRA[m].r;
@@ -1505,7 +1512,7 @@
   document.getElementById('s-lock').onchange = e => { cfg.lockXY = e.target.checked; saveCfg(); };
   document.getElementById('s-acc').oninput = e => { cfg.accel = clamp(parseFloat(e.target.value), 0, 1); syncSettingsUI(); saveCfg(); };
   document.getElementById('s-invy').onchange = e => { cfg.invertY = e.target.checked; saveCfg(); };
-  document.querySelectorAll('.ch-style-btn').forEach(b => b.onclick = () => { cfg.cross.style = b.dataset.style; syncSettingsUI(); saveCfg(); });
+  document.querySelectorAll('.ch-style-btn').forEach(b => b.onclick = () => { if (b.dataset.style === 'block' && cfg.cross.style !== 'block') Object.assign(cfg.cross, { size: 10, gap: 4, color: '#d8ffff' }); cfg.cross.style = b.dataset.style; syncSettingsUI(); saveCfg(); });
   document.getElementById('c-size').oninput = e => { cfg.cross.size = clamp(parseInt(e.target.value, 10), 4, 24); syncSettingsUI(); saveCfg(); };
   document.getElementById('c-gap').oninput = e => { cfg.cross.gap = clamp(parseInt(e.target.value, 10), 0, 16); syncSettingsUI(); saveCfg(); };
   document.querySelectorAll('.c-dot').forEach(d => d.onclick = () => { cfg.cross.color = d.dataset.color; syncSettingsUI(); saveCfg(); });
@@ -1549,7 +1556,7 @@
     if (use3D) {
       camera.rotation.y = yaw + recY;
       camera.rotation.x = pitch + recP;
-      gunGroup.position.set(pistolBasePos.x, pistolBasePos.y + recoil * 0.03, pistolBasePos.z + recoil * 0.14);
+      gunGroup.position.set(pistolBasePos.x, pistolBasePos.y + recoil * 0.03 - crouchT * 0.07, pistolBasePos.z + recoil * 0.14);
       gunGroup.rotation.x = recoil * 0.22;
       muzzleMesh.visible = muzzleT > 0;
 
