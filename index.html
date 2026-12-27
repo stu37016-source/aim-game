@@ -465,7 +465,7 @@
         </div>
         <div>
           <div class="brand-title">AIMLAB 3D</div>
-          <div class="brand-sub" id="engine-badge">MOBILE SUITE V8.9 • THREE.JS</div>
+          <div class="brand-sub" id="engine-badge">MOBILE SUITE V9.0 • THREE.JS</div>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -567,8 +567,8 @@
     </div>
     <!-- Tab 1: ความเร็วจอ -->
     <div id="tab-sens" class="box">
-      <div class="row"><span>ความไวแนวนอน (Sens X)</span><input type="range" id="s-x" min="0.20" max="2.50" step="0.05"><span id="v-x" class="num" style="min-width:40px;text-align:right;color:#67e8f9;"></span></div>
-      <div class="row"><span>ความไวแนวตั้ง (Sens Y)</span><input type="range" id="s-y" min="0.20" max="2.50" step="0.05"><span id="v-y" class="num" style="min-width:40px;text-align:right;color:#67e8f9;"></span></div>
+      <div class="row"><span>ความไวแนวนอน (Sens X)</span><input type="range" id="s-x" min="0.20" max="6.00" step="0.05"><span id="v-x" class="num" style="min-width:40px;text-align:right;color:#67e8f9;"></span></div>
+      <div class="row"><span>ความไวแนวตั้ง (Sens Y)</span><input type="range" id="s-y" min="0.20" max="6.00" step="0.05"><span id="v-y" class="num" style="min-width:40px;text-align:right;color:#67e8f9;"></span></div>
       <div class="row"><span>ล็อก X = Y</span><input type="checkbox" id="s-lock"></div>
       <div class="row"><span>ความเร่งการลาก (Aim Accel)</span><input type="range" id="s-acc" min="0.00" max="1.00" step="0.05"><span id="v-acc" class="num" style="min-width:40px;text-align:right;color:#67e8f9;"></span></div>
       <div class="row"><span>กลับแกน Y (Invert Y)</span><input type="checkbox" id="s-invy"></div>
@@ -722,8 +722,8 @@
       const def = getDefaults();
       cfg.mode = MODES.some(m => m.id === raw.mode) ? raw.mode : def.mode;
       cfg.sound = raw.sound !== false;
-      cfg.sensX = clamp(raw.sensX, 0.2, 2.5);
-      cfg.sensY = clamp(raw.sensY, 0.2, 2.5);
+      cfg.sensX = clamp(raw.sensX, 0.2, 6);
+      cfg.sensY = clamp(raw.sensY, 0.2, 6);
       cfg.lockXY = raw.lockXY !== false;
       cfg.accel = clamp(raw.accel, 0, 1);
       cfg.invertY = Boolean(raw.invertY);
@@ -1003,7 +1003,7 @@
     glCanvas.classList.add('hidden');
     fbCanvas.classList.remove('hidden');
     fbCtx = fbCanvas.getContext('2d');
-    document.getElementById('engine-badge').textContent = 'MOBILE SUITE V8.9 • 2D FALLBACK';
+    document.getElementById('engine-badge').textContent = 'MOBILE SUITE V9.0 • 2D FALLBACK';
   }
 
   const resize = () => {
@@ -1146,9 +1146,9 @@
     let x = 0, y = 1.8;
     for (let i = 0; i < 60; i++) {
       if (m === 'reflex') { x = rnd(-4.2, 4.2); y = rnd(1.0, 3.6); }
-      else if (m === 'microshot') { x = rnd(-1.7, 1.7); y = rnd(1.0, 2.9); }
+      else if (m === 'microshot') { x = rnd(-3.2, 3.2); y = rnd(0.7, 3.7); }
       else { x = rnd(-5, 5); y = 1.95; }
-      const gap = m === 'microshot' ? 0.6 : 1.8;
+      const gap = m === 'microshot' ? 1.4 : 1.8;
       if (extras.every(o => Math.hypot(o.x - x, o.y - y) > gap) && (!avoid || Math.hypot(avoid.x - x, avoid.y - y) > gap)) break;
     }
     const o = { x, y, r, age: 0 };
@@ -1507,8 +1507,8 @@
     document.querySelectorAll('.tab[data-tab]').forEach(x => x.classList.toggle('active', x === t));
     ['sens', 'cross', 'hud'].forEach(k => document.getElementById('tab-' + k).classList.toggle('hidden', t.dataset.tab !== k));
   });
-  document.getElementById('s-x').oninput = e => { cfg.sensX = clamp(parseFloat(e.target.value), 0.2, 2.5); if (cfg.lockXY) cfg.sensY = cfg.sensX; syncSettingsUI(); saveCfg(); };
-  document.getElementById('s-y').oninput = e => { cfg.sensY = clamp(parseFloat(e.target.value), 0.2, 2.5); if (cfg.lockXY) cfg.sensX = cfg.sensY; syncSettingsUI(); saveCfg(); };
+  document.getElementById('s-x').oninput = e => { cfg.sensX = clamp(parseFloat(e.target.value), 0.2, 6); if (cfg.lockXY) cfg.sensY = cfg.sensX; syncSettingsUI(); saveCfg(); };
+  document.getElementById('s-y').oninput = e => { cfg.sensY = clamp(parseFloat(e.target.value), 0.2, 6); if (cfg.lockXY) cfg.sensX = cfg.sensY; syncSettingsUI(); saveCfg(); };
   document.getElementById('s-lock').onchange = e => { cfg.lockXY = e.target.checked; saveCfg(); };
   document.getElementById('s-acc').oninput = e => { cfg.accel = clamp(parseFloat(e.target.value), 0, 1); syncSettingsUI(); saveCfg(); };
   document.getElementById('s-invy').onchange = e => { cfg.invertY = e.target.checked; saveCfg(); };
