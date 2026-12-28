@@ -465,7 +465,7 @@
         </div>
         <div>
           <div class="brand-title">AIMLAB 3D</div>
-          <div class="brand-sub" id="engine-badge">MOBILE SUITE V9.1 • THREE.JS</div>
+          <div class="brand-sub" id="engine-badge">MOBILE SUITE V9.2 • THREE.JS</div>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -663,13 +663,13 @@
   const MODES = [
     {
       id: 'gridshot', name: 'Gridshot', tag: '3D • 01:00', auto: false, dur: 60,
-      desc: 'สนามฟ้าสว่างคานนีออน ลูกบอลฟ้า 3 ลูกแตกกระจาย + ปืนพก 3D ถุงมือฟ้า',
-      icon: '<svg width="56" height="56" viewBox="0 0 60 60"><circle cx="18" cy="22" r="9" fill="#25d6ff"/><circle cx="42" cy="19" r="9" fill="#0ea5e9"/><circle cx="31" cy="42" r="9" fill="#38bdf8"/></svg>'
+      desc: 'ห้องเทาเข้มมินิมอล เป้าแดง 3 ลูก + ปืนพก 3D ถุงมือฟ้า',
+      icon: '<svg width="56" height="56" viewBox="0 0 60 60"><circle cx="18" cy="22" r="9" fill="#ef4444"/><circle cx="42" cy="19" r="9" fill="#ef4444"/><circle cx="31" cy="42" r="9" fill="#ef4444"/></svg>'
     },
     {
       id: 'switchtrack', name: 'Switchtrack', tag: 'AUTO • 01:00', auto: true, dur: 60,
-      desc: 'ไม่ต้องกดยิง! เลื่อนเป้าค้างในลูกบอลฟ้า/แดง หลอดเลือดลดเองจนแตก',
-      icon: '<svg width="56" height="56" viewBox="0 0 60 60"><rect x="9" y="9" width="20" height="4" rx="2" fill="#4ade80"/><circle cx="19" cy="28" r="10" fill="#25d6ff"/><rect x="31" y="21" width="19" height="4" rx="2" fill="#fda4af"/><circle cx="41" cy="40" r="9" fill="#ef4444"/></svg>'
+      desc: 'ไม่ต้องกดยิง! เลื่อนเป้าค้างในลูกบอลแดง หลอดเลือดลดเองจนแตก',
+      icon: '<svg width="56" height="56" viewBox="0 0 60 60"><rect x="9" y="9" width="20" height="4" rx="2" fill="#4ade80"/><circle cx="19" cy="28" r="10" fill="#ef4444"/><rect x="31" y="21" width="19" height="4" rx="2" fill="#fda4af"/><circle cx="41" cy="40" r="9" fill="#ef4444"/></svg>'
     },
     {
       id: 'hordeshot', name: 'Hordeshot', tag: '3D • 01:30', auto: false, dur: 90,
@@ -1006,7 +1006,7 @@
     glCanvas.classList.add('hidden');
     fbCanvas.classList.remove('hidden');
     fbCtx = fbCanvas.getContext('2d');
-    document.getElementById('engine-badge').textContent = 'MOBILE SUITE V9.1 • 2D FALLBACK';
+    document.getElementById('engine-badge').textContent = 'MOBILE SUITE V9.2 • 2D FALLBACK';
   }
 
   const resize = () => {
@@ -1040,15 +1040,15 @@
 
   const applyEnvironment = () => {
     if (!use3D) return;
-    const isBright = cfg.mode === 'gridshot' || cfg.mode === 'switchtrack' || cfg.mode === 'microshot';
-    const isDark = ['strafetrack', 'headshot', 'reflex', 'movement'].includes(cfg.mode);
+    const isBright = cfg.mode === 'microshot';
+    const isDark = ['gridshot', 'switchtrack', 'strafetrack', 'headshot', 'reflex', 'movement'].includes(cfg.mode);
     brightArenaGroup.visible = isBright;
     darkArenaGroup.visible = isDark;
     hordeArenaGroup.visible = cfg.mode === 'hordeshot';
     scene.background = new THREE.Color(isBright ? 0x38a3f1 : (isDark ? 0x15181e : 0x112238));
     hemiLight.intensity = isDark ? 0.55 : 1.05;
     dirLight.intensity = isDark ? 0.45 : 0.95;
-    gunGroup.visible = (!isDark || cfg.mode === 'movement') && !getModeObj().auto;
+    gunGroup.visible = (!isDark || cfg.mode === 'movement' || cfg.mode === 'gridshot') && !getModeObj().auto;
   };
 
   const spawnBurst3D = (pos, colorHex, count = 12) => {
@@ -1069,7 +1069,7 @@
     for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) if (!used.has(c + ',' + r)) free.push({ c, r });
     const pick = free[Math.floor(Math.random() * free.length)] || { c: 1, r: 1 };
     if (use3D) {
-      const mesh = new THREE.Mesh(sphereGeo, cyanMat);
+      const mesh = new THREE.Mesh(sphereGeo, redMat);
       mesh.position.set((pick.c - 1.5) * 2.0, 0.85 + pick.r * 1.2, -11.5);
       mesh.scale.setScalar(0.35);
       targetGroup.add(mesh);
@@ -1082,10 +1082,10 @@
   const spawnSwitchOrb = (idx) => {
     const isRed = idx === 1 || (idx === undefined && Math.random() < 0.42);
     if (use3D) {
-      const mesh = new THREE.Mesh(sphereGeo, isRed ? redMat : cyanMat);
+      const mesh = new THREE.Mesh(sphereGeo, redMat);
       mesh.position.set(idx !== undefined ? (idx - 1) * 3.2 : (Math.random() - 0.5) * 7, 2.2 + (Math.random() - 0.5) * 2.4, -12);
       targetGroup.add(mesh);
-      switchOrbs.push({ isRed, mesh, hp: 100, maxHp: 100, hpUi: createHpEl(isRed ? 'red' : 'cyan'), vx: (Math.random() < 0.5 ? -1 : 1) * (2.6 + Math.random() * 2.0), vy: (Math.random() - 0.5) * 1.8, dirT: 0.8 + Math.random() * 1.1 });
+      switchOrbs.push({ isRed, mesh, hp: 100, maxHp: 100, hpUi: createHpEl('red'), vx: (Math.random() < 0.5 ? -1 : 1) * (2.6 + Math.random() * 2.0), vy: (Math.random() - 0.5) * 1.8, dirT: 0.8 + Math.random() * 1.1 });
     } else {
       switchOrbs.push({ isRed, x: (Math.random() - 0.5) * 260, y: (Math.random() - 0.5) * 120, r: 28, hp: 100, maxHp: 100, vx: (Math.random() < 0.5 ? -1 : 1) * 130, vy: 50 });
     }
@@ -1639,7 +1639,7 @@
             hovering = true; o.hp -= dt * 80; trackTickT -= dt;
             if (trackTickT <= 0) { trackTickT = 0.075; shots++; hits++; score += 45; sfx.tick(); showHitmarker('body'); updateHUD(); }
             if (o.hp <= 0) {
-              const pts = o.isRed ? 250 : 150; score += pts; sfx.shatter();
+              const pts = 200; score += pts; sfx.shatter();
               spawnBurst3D(o.mesh.position, o.isRed ? 0xef4444 : 0x25d6ff, 14);
               const sp = project3D(o.mesh.position); if (sp) spawnPopupPx(sp.x, sp.y, '+' + pts, o.isRed ? '#ffe600' : '#67e8f9');
               targetGroup.remove(o.mesh); o.hpUi.wrap.remove(); switchOrbs.splice(i, 1); spawnSwitchOrb(); updateHUD(); continue;
@@ -1689,7 +1689,7 @@
       renderer.render(scene, camera);
     } else if (fbCtx) {
       // Graceful 2D Canvas Fallback
-      fbCtx.fillStyle = (cfg.mode === 'strafetrack' || cfg.mode === 'headshot') ? '#181c21' : '#122c4d';
+      fbCtx.fillStyle = ['gridshot', 'switchtrack', 'strafetrack', 'headshot'].includes(cfg.mode) ? '#181c21' : '#122c4d';
       fbCtx.fillRect(0, 0, W, H);
       drawExtra();
       if (cfg.mode === 'hordeshot') {
@@ -1706,7 +1706,7 @@
         const cell = clamp(Math.min(W, H) * 0.14, 62, 110);
         for (const o of gridOrbs) {
           const x = W * 0.5 + (o.c - 1.5) * cell - yaw * 260, y = H * 0.46 + (o.r - 1.5) * cell - pitch * 260;
-          fbCtx.fillStyle = '#25d6ff'; fbCtx.beginPath(); fbCtx.arc(x, y, cell * 0.32, 0, Math.PI * 2); fbCtx.fill();
+          fbCtx.fillStyle = '#ef4444'; fbCtx.beginPath(); fbCtx.arc(x, y, cell * 0.32, 0, Math.PI * 2); fbCtx.fill();
         }
       } else if (cfg.mode === 'headshot' && headOrb) {
         fbCtx.fillStyle = '#ef4444'; fbCtx.beginPath(); fbCtx.arc(W * 0.5 + headOrb.x - yaw * 260, H * 0.46 - pitch * 260, 12, 0, Math.PI * 2); fbCtx.fill();
