@@ -6,8 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <title>Aim Lab Mobile Suite v8 (3D)</title>
-<meta name="description" content="เกมฝึกเล็ง 3D บนมือถือ เล่นฟรีในเบราว์เซอร์ มี 8 โหมด ปรับความเร็วจอ เป้าเล็ง และปุ่มยิงได้" />
-<meta property="og:description" content="เกมฝึกเล็ง 3D บนมือถือ เล่นฟรีในเบราว์เซอร์ มี 8 โหมด ปรับความเร็วจอ เป้าเล็ง และปุ่มยิงได้" />
+<meta name="description" content="เกมฝึกเล็ง 3D บนมือถือ เล่นฟรีในเบราว์เซอร์ มี 9 โหมด ปรับความเร็วจอ เป้าเล็ง และปุ่มยิงได้" />
+<meta property="og:description" content="เกมฝึกเล็ง 3D บนมือถือ เล่นฟรีในเบราว์เซอร์ มี 9 โหมด ปรับความเร็วจอ เป้าเล็ง และปุ่มยิงได้" />
 <style>#nojs::before{content:"หน้านี้เป็นแค่ตัวอย่างไฟล์ เกมยังไม่ทำงาน ให้เปิดไฟล์ด้วย Chrome หรือ Safari"}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
@@ -465,7 +465,7 @@
         </div>
         <div>
           <div class="brand-title">AIMLAB 3D</div>
-          <div class="brand-sub" id="engine-badge">MOBILE SUITE V9.0 • THREE.JS</div>
+          <div class="brand-sub" id="engine-badge">MOBILE SUITE V9.1 • THREE.JS</div>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -694,7 +694,10 @@
       icon: '<svg width="56" height="56" viewBox="0 0 60 60"><circle cx="22" cy="24" r="4" fill="#25d6ff"/><circle cx="37" cy="22" r="4" fill="#25d6ff"/><circle cx="30" cy="34" r="4" fill="#25d6ff"/><circle cx="20" cy="40" r="4" fill="#25d6ff"/><circle cx="41" cy="38" r="4" fill="#25d6ff"/></svg>' },
     { id: 'movement', name: 'Movement', tag: 'RIFLE • 01:30', auto: false, dur: 90,
       desc: 'เดินอิสระด้วยจอยสติ๊ก หยุดแล้วยิง เดินยิงกระสุนกระจาย 1-3 นัดแรกตรง กดปุ่มย่อค้างช่วยให้แม่นขึ้น',
-      icon: '<svg width="56" height="56" viewBox="0 0 60 60"><circle cx="30" cy="20" r="9" fill="#ef4444"/><path d="M6 45l10-7v14zM54 45l-10-7v14z" fill="#25d6ff"/></svg>' }
+      icon: '<svg width="56" height="56" viewBox="0 0 60 60"><circle cx="30" cy="20" r="9" fill="#ef4444"/><path d="M6 45l10-7v14zM54 45l-10-7v14z" fill="#25d6ff"/></svg>' },
+    { id: 'reaction', name: 'วัดรีเฟล็กซ์', tag: 'TEST • 5 รอบ', auto: false, dur: 0,
+      desc: 'รอจอเปลี่ยนเป็นสีเขียวแล้วแตะให้เร็วที่สุด วัดเวลาตอบสนองเป็นมิลลิวินาที',
+      icon: '<svg width="56" height="56" viewBox="0 0 60 60"><circle cx="30" cy="30" r="22" fill="#22c55e"/><path d="M34 12L19 33h10l-3 15 16-22H31z" fill="#fff"/></svg>' }
   ];
 
   const getDefaults = () => ({
@@ -1003,7 +1006,7 @@
     glCanvas.classList.add('hidden');
     fbCanvas.classList.remove('hidden');
     fbCtx = fbCanvas.getContext('2d');
-    document.getElementById('engine-badge').textContent = 'MOBILE SUITE V9.0 • 2D FALLBACK';
+    document.getElementById('engine-badge').textContent = 'MOBILE SUITE V9.1 • 2D FALLBACK';
   }
 
   const resize = () => {
@@ -1363,7 +1366,7 @@
       const card = document.createElement('button');
       card.type = 'button';
       card.className = 'mode-card' + (cfg.mode === m.id ? ' active' : '');
-      card.innerHTML = `<div class="mode-icon">${m.icon}</div><div class="mode-title-row"><span>${m.name}</span><span class="mode-tag">${m.tag}</span></div><div class="mode-desc">${m.desc}</div><div class="mode-best">สูงสุด: <span class="num">${safeNum(cfg.best[m.id], 0).toLocaleString()}</span></div>`;
+      card.innerHTML = `<div class="mode-icon">${m.icon}</div><div class="mode-title-row"><span>${m.name}</span><span class="mode-tag">${m.tag}</span></div><div class="mode-desc">${m.desc}</div><div class="mode-best">${m.id === 'reaction' ? 'เร็วสุด (เฉลี่ย)' : 'สูงสุด'}: <span class="num">${m.id === 'reaction' ? (cfg.best[m.id] ? cfg.best[m.id] + ' ms' : '-') : safeNum(cfg.best[m.id], 0).toLocaleString()}</span></div>`;
       card.onclick = () => { resumeAudio(); cfg.mode = m.id; saveCfg(); renderMenuCards(); resetEntities(); };
       grid.appendChild(card);
     }
@@ -1389,7 +1392,65 @@
     document.getElementById('btn-sound').textContent = cfg.sound ? '🔊 เสียง: เปิด' : '🔇 เสียง: ปิด';
   };
 
+  // =========================================================
+  // โหมดวัดรีเฟล็กซ์
+  // =========================================================
+  const rt = document.createElement('div');
+  rt.id = 'reaction';
+  rt.style.cssText = 'display:none;position:fixed;inset:0;z-index:80;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer';
+  rt.innerHTML = '<button type="button" id="rt-back" class="btn" style="position:absolute;left:max(14px,env(safe-area-inset-left));top:14px">← เมนู</button><div id="rt-round" style="font-size:14px;font-weight:700;opacity:.85"></div><div id="rt-main" style="font-size:44px;font-weight:800;line-height:1.2"></div><div id="rt-sub" style="font-size:16px;line-height:1.6"></div>';
+  document.body.appendChild(rt);
+  const RT_ROUNDS = 5;
+  let rtState = 'idle', rtTimes = [], rtTimer = 0, rtStart = 0, rtLock = 0;
+  const rtShow = (bg, main, sub) => {
+    rt.style.background = bg;
+    document.getElementById('rt-main').textContent = main;
+    document.getElementById('rt-sub').textContent = sub;
+    document.getElementById('rt-round').textContent = rtState === 'idle' || rtState === 'done' ? '' : 'รอบ ' + Math.min(rtTimes.length + (rtState === 'result' ? 0 : 1), RT_ROUNDS) + ' / ' + RT_ROUNDS;
+  };
+  const rtIdle = () => { clearTimeout(rtTimer); rtState = 'idle'; rtTimes = []; rtShow('#12304f', 'วัดรีเฟล็กซ์', 'พอจอเปลี่ยนเป็นสีเขียว ให้แตะทันที (5 รอบ) • แตะเพื่อเริ่ม'); };
+  const rtWait = () => {
+    rtState = 'wait';
+    rtShow('#b91c1c', 'รอ...', 'ยังไม่ต้องแตะ');
+    rtTimer = setTimeout(() => {
+      rtState = 'go';
+      rtShow('#16a34a', 'แตะเลย!', '');
+      rtStart = performance.now();
+      requestAnimationFrame(() => { rtStart = performance.now(); });
+    }, 1500 + Math.random() * 3000);
+  };
+  const rtTap = () => {
+    resumeAudio();
+    const now = performance.now();
+    if (now < rtLock) return;
+    if (rtState === 'idle') { rtWait(); return; }
+    if (rtState === 'wait') { clearTimeout(rtTimer); rtState = 'early'; rtLock = now + 400; rtShow('#b45309', 'เร็วไป!', 'แตะเพื่อลองรอบนี้ใหม่'); return; }
+    if (rtState === 'early' || rtState === 'result') { rtWait(); return; }
+    if (rtState === 'done') { rtTimes = []; rtWait(); return; }
+    const ms = Math.max(1, Math.round(now - rtStart));
+    rtTimes.push(ms); rtLock = now + 400;
+    if (rtTimes.length < RT_ROUNDS) { rtState = 'result'; rtShow('#12304f', ms + ' ms', 'แตะเพื่อไปรอบต่อไป'); return; }
+    rtState = 'done';
+    const avg = Math.round(rtTimes.reduce((a, b) => a + b, 0) / rtTimes.length);
+    const prev = safeNum(cfg.best.reaction, 0);
+    const isNew = !prev || avg < prev;
+    if (isNew) { cfg.best.reaction = avg; saveCfg(); }
+    const rank = avg < 200 ? 'ไวมาก' : avg < 250 ? 'ไว' : avg < 320 ? 'ปานกลาง' : 'ค่อยๆ ฝึกไป';
+    rtShow('#12304f', 'เฉลี่ย ' + avg + ' ms', rank + (isNew ? ' • สถิติใหม่!' : ' • ดีที่สุด ' + prev + ' ms') + ' • ' + rtTimes.join(' / ') + ' • แตะเพื่อเล่นอีกครั้ง');
+  };
+  rt.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (e.target.id === 'rt-back') { clearTimeout(rtTimer); rtState = 'idle'; rt.style.display = 'none'; goMenu(); return; }
+    rtTap();
+  });
+  ['touchstart', 'touchend', 'dblclick', 'contextmenu'].forEach(n => rt.addEventListener(n, e => e.preventDefault(), { passive: false }));
+  const openReaction = () => {
+    state = 'menu'; menuEl.classList.add('hidden');
+    rt.style.display = 'flex'; rtLock = performance.now() + 300; rtIdle();
+  };
+
   const startRound = () => {
+    if (cfg.mode === 'reaction') { resumeAudio(); openReaction(); return; }
     resumeAudio(); resize();
     state = 'playing'; hudEdit = false;
     score = 0; shots = 0; hits = 0; headshots = 0;
