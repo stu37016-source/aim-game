@@ -459,7 +459,7 @@
         </div>
         <div>
           <div class="brand-title">AIMLAB 3D</div>
-          <div class="brand-sub" id="engine-badge">MOBILE SUITE V9.3 • THREE.JS</div>
+          <div class="brand-sub" id="engine-badge">MOBILE SUITE V9.5 • THREE.JS</div>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -469,6 +469,11 @@
       </div>
     </div>
 
+    <div id="gun-pick" style="display:flex;gap:8px;align-items:center;margin-bottom:10px;font-weight:800">
+      <span>เลือกปืน:</span>
+      <button type="button" class="btn" data-gun="pistol" style="padding:8px 16px">ปืนพก</button>
+      <button type="button" class="btn" data-gun="rifle" style="padding:8px 16px">ไรเฟิล</button>
+    </div>
     <div class="mode-grid" id="mode-grid"></div>
 
     <div class="play-bar">
@@ -494,7 +499,7 @@
   <button type="button" class="hud-circle" id="btn-hud-settings" aria-label="Settings">⚙️</button>
   <div id="hud-mode-badge">GRIDSHOT</div>
   <div class="weapon-pill">
-    <span>🔫 9MM</span>
+    <span id="hud-gun">🔫 9MM</span>
     <span style="opacity:0.4;">|</span>
     <span style="font-size:18px;line-height:1;">∞</span>
   </div>
@@ -565,6 +570,7 @@
       <div class="row"><span>ความไวแนวตั้ง (Sens Y)</span><input type="range" id="s-y" min="0.20" max="6.00" step="0.05"><span id="v-y" class="num" style="min-width:40px;text-align:right;color:#67e8f9;"></span></div>
       <div class="row"><span>ล็อก X = Y</span><input type="checkbox" id="s-lock"></div>
       <div class="row"><span>ความเร่งการลาก (Aim Accel)</span><input type="range" id="s-acc" min="0.00" max="1.00" step="0.05"><span id="v-acc" class="num" style="min-width:40px;text-align:right;color:#67e8f9;"></span></div>
+      <div class="row"><span>ความสมูทการเลื่อน (Smooth)</span><input type="range" id="s-sm" min="0.00" max="1.00" step="0.05"><span id="v-sm" class="num" style="min-width:40px;text-align:right;color:#67e8f9;"></span></div>
       <div class="row"><span>กลับแกน Y (Invert Y)</span><input type="checkbox" id="s-invy"></div>
     </div>
     <!-- Tab 2: เป้าเล็ง -->
@@ -701,6 +707,8 @@
     sensY: 0.9,
     lockXY: true,
     accel: 0.1,
+    smooth: 0.4,
+    gun: 'pistol',
     invertY: false,
     cross: { style: 'cross', size: 10, gap: 4, color: '#25d6ff' },
     hud: {
@@ -722,7 +730,9 @@
       cfg.sensX = clamp(raw.sensX, 0.2, 6);
       cfg.sensY = clamp(raw.sensY, 0.2, 6);
       cfg.lockXY = raw.lockXY !== false;
+      cfg.gun = raw.gun === 'rifle' ? 'rifle' : 'pistol';
       cfg.accel = clamp(raw.accel, 0, 1);
+      cfg.smooth = clamp(safeNum(raw.smooth, def.smooth), 0, 1);
       cfg.invertY = Boolean(raw.invertY);
       if (raw.cross) {
         cfg.cross.style = ['cross', 'dot', 'circle', 'block'].includes(raw.cross.style) ? raw.cross.style : 'cross';
@@ -776,6 +786,7 @@
   };
   const sfx = {
     shoot: () => playTone(260, 75, 0.06, 'sawtooth', 0.07),
+    rifle: () => playTone(180, 50, 0.07, 'square', 0.06),
     tick: () => playTone(820, 1180, 0.04, 'triangle', 0.06),
     shatter: () => { playTone(980, 320, 0.09, 'triangle', 0.11); playTone(1600, 620, 0.06, 'sine', 0.06); },
     dink: () => playTone(1550, 2200, 0.09, 'sine', 0.16)
@@ -803,8 +814,10 @@
   let state = 'menu', hudEdit = false;
   let score = 0, shots = 0, hits = 0, headshots = 0;
   let timeLeft = 60, elapsed = 0;
-  let yaw = 0, pitch = 0, recoil = 0, muzzleT = 0, hitMarkT = 0, trackTickT = 0, strafeBoost = 0;
+  let aimYaw = 0, aimPitch = 0, yaw = 0, pitch = 0, recoil = 0, muzzleT = 0, hitMarkT = 0, trackTickT = 0, strafeBoost = 0;
   let aimPointerId = null, lastAimX = 0, lastAimY = 0, fireHeld = false, autoFireT = 0;
+  let pistolModel, rifleModel;
+  const isRifle = () => cfg.mode === 'movement' || cfg.gun === 'rifle';
   const activeFirePtrs = new Set();
 
   const getModeObj = (id = cfg.mode) => MODES.find(m => m.id === id) || MODES[0];
@@ -815,6 +828,7 @@
     document.getElementById('hud-time').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
     document.getElementById('hud-acc').textContent = (shots > 0 ? Math.round((hits / shots) * 100) : 100) + '%';
     document.getElementById('hud-mode-badge').textContent = getModeObj().name.toUpperCase();
+    document.getElementById('hud-gun').textContent = isRifle() ? '🔫 RIFLE' : '🔫 9MM';
   };
 
   const showHitmarker = (kind) => {
@@ -980,7 +994,24 @@
       glove.position.set(0.01, -0.18, 0.13);
       muzzleMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: 0xfff3a0 }));
       muzzleMesh.position.set(0, 0.06, -0.34); muzzleMesh.visible = false;
-      gunGroup.add(slide, body, grip, glove, muzzleMesh);
+      pistolModel = new THREE.Group();
+      pistolModel.add(slide, body, grip, glove);
+      rifleModel = new THREE.Group();
+      const dark = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.55, metalness: 0.35 });
+      const steel = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.65 });
+      const accent = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 });
+      const part = (w, h, d, mat, x, y, z, rx = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); m.rotation.x = rx; rifleModel.add(m); };
+      part(0.11, 0.13, 0.5, dark, 0, 0, 0.02);          // ตัวปืน
+      part(0.1, 0.09, 0.3, steel, 0, 0.005, -0.37);     // ประกับหน้า
+      part(0.05, 0.05, 0.26, dark, 0, 0.02, -0.64);     // ลำกล้อง
+      part(0.114, 0.025, 0.28, accent, 0, -0.02, -0.37);
+      part(0.04, 0.05, 0.2, dark, 0, 0.09, 0);          // ศูนย์เล็ง
+      part(0.08, 0.24, 0.11, steel, 0, -0.17, -0.09, -0.3); // แมกกาซีน
+      part(0.09, 0.19, 0.1, dark, 0, -0.14, 0.17, 0.3);  // ด้ามจับ
+      part(0.09, 0.16, 0.24, dark, 0, -0.04, 0.37);      // พานท้าย
+      part(0.13, 0.15, 0.16, glove.material, 0.01, -0.19, 0.18);
+      part(0.13, 0.12, 0.14, glove.material, -0.03, -0.09, -0.36);
+      gunGroup.add(pistolModel, rifleModel, muzzleMesh);
       camera.add(gunGroup);
 
       sphereGeo = new THREE.SphereGeometry(0.55, 22, 16);
@@ -1000,7 +1031,7 @@
     glCanvas.classList.add('hidden');
     fbCanvas.classList.remove('hidden');
     fbCtx = fbCanvas.getContext('2d');
-    document.getElementById('engine-badge').textContent = 'MOBILE SUITE V9.3 • 2D FALLBACK';
+    document.getElementById('engine-badge').textContent = 'MOBILE SUITE V9.5 • 2D FALLBACK';
   }
 
   const resize = () => {
@@ -1042,7 +1073,9 @@
     scene.background = new THREE.Color(isBright ? 0x38a3f1 : (isDark ? 0x15181e : 0x112238));
     hemiLight.intensity = isDark ? 0.55 : 1.05;
     dirLight.intensity = isDark ? 0.45 : 0.95;
-    gunGroup.visible = (!isDark || cfg.mode === 'movement' || cfg.mode === 'gridshot') && !getModeObj().auto;
+    gunGroup.visible = (!isDark || cfg.mode === 'gridshot' || isRifle()) && !getModeObj().auto;
+    pistolModel.visible = !isRifle(); rifleModel.visible = isRifle();
+    muzzleMesh.position.set(0, isRifle() ? 0.02 : 0.06, isRifle() ? -0.8 : -0.34);
   };
 
   const spawnBurst3D = (pos, colorHex, count = 12) => {
@@ -1173,32 +1206,39 @@
     extras = []; reactTimes = []; px = 0; pz = 0; vel = 0; velZ = 0; crouch = false; crouchT = 0; setStick(0, 0); burst = 0; sinceShot = 9; recP = 0; recY = 0;
     if (EXTRA[cfg.mode]) for (let i = 0; i < EXTRA[cfg.mode].n; i++) spawnExtra();
   };
+  // การกระจายของกระสุน (เฉพาะไรเฟิล)
+  const rollSpread = () => {
+    if (!isRifle()) return [0, 0];
+    if (sinceShot > 0.35) burst = 0;
+    sinceShot = 0;
+    const moving = Math.hypot(vel, velZ) > 0.6;
+    let spread = moving ? 0.09 : (burst < 3 ? 0.001 : Math.min(0.045, (burst - 2) * 0.007));
+    if (crouch) spread *= 0.5;
+    const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * spread;
+    return [Math.cos(a) * d, Math.sin(a) * d];
+  };
+  const kickRifle = () => {
+    if (!isRifle()) return;
+    const k = crouch ? 0.6 : 1;
+    recP = Math.min(0.2, recP + (burst < 3 ? 0.003 : 0.016) * k);
+    if (burst > 7) recY = clamp(recY + Math.sin(burst * 0.7) * 0.008 * k, -0.06, 0.06);
+    burst++;
+  };
+  const aimRay = (ax, ay) => {
+    const t = Math.tan(34 * Math.PI / 180);
+    raycaster.setFromCamera(new THREE.Vector2(Math.tan(ax) / (t * camera.aspect), Math.tan(ay) / t), camera);
+  };
   const fireExtra = () => {
-    let ax = 0, ay = 0;
-    if (cfg.mode === 'movement') {
-      if (sinceShot > 0.35) burst = 0;
-      sinceShot = 0;
-      const moving = Math.hypot(vel, velZ) > 0.6;
-      let spread = moving ? 0.09 : (burst < 3 ? 0.001 : Math.min(0.045, (burst - 2) * 0.007));
-      if (crouch) spread *= 0.5;
-      const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * spread;
-      ax = Math.cos(a) * d; ay = Math.sin(a) * d;
-    }
+    const [ax, ay] = rollSpread();
     let idx = -1;
     if (use3D) {
-      const t = Math.tan(34 * Math.PI / 180);
-      raycaster.setFromCamera(new THREE.Vector2(Math.tan(ax) / (t * camera.aspect), Math.tan(ay) / t), camera);
+      aimRay(ax, ay);
       const res = raycaster.intersectObjects(extras.map(o => o.mesh), false);
       if (res.length) idx = extras.findIndex(o => o.mesh === res[0].object);
     } else {
       idx = extras.findIndex(o => { const p = toScreen(o); return Math.hypot(W * 0.5 + ax * 260 - p.x, H * 0.5 - ay * 260 - p.y) <= o.r * depth() + 6; });
     }
-    if (cfg.mode === 'movement') {
-      const k = crouch ? 0.6 : 1;
-      recP = Math.min(0.2, recP + (burst < 3 ? 0.003 : 0.016) * k);
-      if (burst > 7) recY = clamp(recY + Math.sin(burst * 0.7) * 0.008 * k, -0.06, 0.06);
-      burst++;
-    }
+    kickRifle();
     if (idx < 0) return false;
     hits++;
     if (cfg.mode === 'reflex') { reactTimes.push(extras[idx].age); score += 100 + Math.round(Math.max(0, 1.3 - extras[idx].age) * 100); }
@@ -1245,6 +1285,10 @@
     pad.classList.toggle('hidden', !((mv && playing) || hudEdit));
     stick.classList.toggle('hidden', hudEdit); zone.classList.toggle('hidden', hudEdit);
     if (!playing && (crouch || jx || jy)) { stickId = null; setStick(0, 0); homeStick(); setCrouch(false); }
+    if (playing) {
+      sinceShot += dt;
+      if (sinceShot > 0.18) { const k = Math.max(0, 1 - dt * 9); recP *= k; recY *= k; }
+    }
     if (mv && playing) {
       crouchT = clamp(crouchT + (crouch ? dt : -dt) / 0.3, 0, 1);
       const speed = crouch ? 1.8 : 4, dead = Math.hypot(jx, jy) < 0.18;
@@ -1253,8 +1297,6 @@
       velZ += clamp(wantZ - velZ, -36 * dt, 36 * dt);
       px = clamp(px + vel * dt, -3.5, 3.5);
       pz = clamp(pz + velZ * dt, -4, 3);
-      sinceShot += dt;
-      if (sinceShot > 0.18) { const k = Math.max(0, 1 - dt * 9); recP *= k; recY *= k; }
     }
     if (cfg.mode === 'reflex' && playing && extras[0]) {
       extras[0].age += dt;
@@ -1290,13 +1332,15 @@
   // =========================================================
   const fireShot = () => {
     if (state !== 'playing' || hudEdit || getModeObj().auto) return;
-    resumeAudio(); shots++; recoil = 1.0; muzzleT = 0.055; sfx.shoot();
+    resumeAudio(); shots++; recoil = 1.0; muzzleT = 0.055; if (isRifle()) sfx.rifle(); else sfx.shoot();
     let hitAny = false;
 
     if (EXTRA[cfg.mode]) {
       hitAny = fireExtra();
     } else if (use3D) {
-      raycaster.setFromCamera(centerNDC, camera);
+      const [ax, ay] = rollSpread();
+      aimRay(ax, ay);
+      kickRifle();
       if (cfg.mode === 'gridshot') {
         const res = raycaster.intersectObjects(gridOrbs.map(o => o.mesh), false);
         if (res.length > 0) {
@@ -1334,7 +1378,9 @@
       }
     } else {
       // 2D fallback hit check
-      const cx = W * 0.5, cy = H * 0.5;
+      const [ax, ay] = rollSpread();
+      kickRifle();
+      const cx = W * 0.5 + ax * 260, cy = H * 0.5 - ay * 260;
       if (cfg.mode === 'gridshot') {
         const cell = clamp(Math.min(W, H) * 0.14, 62, 110);
         for (let i = gridOrbs.length - 1; i >= 0; i--) {
@@ -1362,7 +1408,14 @@
   // =========================================================
   // 7. Menu, Settings & Round Lifecycle
   // =========================================================
+  const renderGunPick = () => document.querySelectorAll('[data-gun]').forEach(b => {
+    const on = cfg.gun === b.dataset.gun;
+    b.style.borderColor = on ? '#25d6ff' : ''; b.style.background = on ? '#0e7490' : '';
+  });
+  document.querySelectorAll('[data-gun]').forEach(b => b.onclick = () => { resumeAudio(); cfg.gun = b.dataset.gun; saveCfg(); renderGunPick(); resetEntities(); });
+
   const renderMenuCards = () => {
+    renderGunPick();
     const grid = document.getElementById('mode-grid');
     grid.innerHTML = '';
     for (const m of MODES) {
@@ -1381,6 +1434,7 @@
     set('s-y', 'v-y', cfg.sensY.toFixed(2));
     document.getElementById('s-lock').checked = cfg.lockXY;
     set('s-acc', 'v-acc', cfg.accel.toFixed(2));
+    set('s-sm', 'v-sm', cfg.smooth.toFixed(2));
     document.getElementById('s-invy').checked = cfg.invertY;
     set('c-size', 'v-csize', cfg.cross.size);
     set('c-gap', 'v-cgap', cfg.cross.gap);
@@ -1457,7 +1511,7 @@
     resumeAudio(); resize();
     state = 'playing'; hudEdit = false;
     score = 0; shots = 0; hits = 0; headshots = 0;
-    yaw = 0; pitch = 0; recoil = 0; muzzleT = 0; elapsed = 0;
+    aimYaw = 0; aimPitch = 0; yaw = 0; pitch = 0; recoil = 0; muzzleT = 0; elapsed = 0;
     timeLeft = getModeObj().dur;
     aimPointerId = null; fireHeld = false; activeFirePtrs.clear();
     resetEntities();
@@ -1499,7 +1553,7 @@
     el.addEventListener('pointerdown', (e) => {
       if (state !== 'playing' || hudEdit) return;
       e.preventDefault(); resumeAudio();
-      if (aimPointerId === null) { aimPointerId = e.pointerId; lastAimX = safeNum(e.clientX, 0); lastAimY = safeNum(e.clientY, 0); }
+      if (aimPointerId === null) { aimPointerId = e.pointerId; lastAimX = safeNum(e.clientX, 0); lastAimY = safeNum(e.clientY, 0); try { el.setPointerCapture(e.pointerId); } catch {} }
     });
     el.addEventListener('pointermove', (e) => {
       if (state !== 'playing' || hudEdit || e.pointerId !== aimPointerId) return;
@@ -1509,8 +1563,8 @@
       lastAimX = safeNum(e.clientX, lastAimX); lastAimY = safeNum(e.clientY, lastAimY);
       const mult = 1 + cfg.accel * Math.min(Math.hypot(dx, dy) / 16, 1.3);
       const ySign = cfg.invertY ? -1 : 1;
-      yaw = clamp(yaw - dx * 0.0024 * cfg.sensX * mult, -0.78, 0.78);
-      pitch = clamp(pitch - dy * 0.0024 * cfg.sensY * mult * ySign, -0.46, 0.46);
+      aimYaw = clamp(aimYaw - dx * 0.0024 * cfg.sensX * mult, -0.78, 0.78);
+      aimPitch = clamp(aimPitch - dy * 0.0024 * cfg.sensY * mult * ySign, -0.46, 0.46);
     });
     const end = (e) => { if (e.pointerId === aimPointerId) aimPointerId = null; };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
@@ -1524,7 +1578,7 @@
       e.preventDefault(); e.stopPropagation(); resumeAudio();
       if (hudEdit) { dragId = e.pointerId; try { btn.setPointerCapture(e.pointerId); } catch {} return; }
       activeFirePtrs.add(e.pointerId); btn.classList.add('pressed');
-      fireHeld = true; autoFireT = 0.14;
+      fireHeld = true; autoFireT = isRifle() ? 0.1 : 0.14;
       try { btn.setPointerCapture(e.pointerId); } catch {}
       fireShot();
     });
@@ -1575,6 +1629,7 @@
   document.getElementById('s-y').oninput = e => { cfg.sensY = clamp(parseFloat(e.target.value), 0.2, 6); if (cfg.lockXY) cfg.sensX = cfg.sensY; syncSettingsUI(); saveCfg(); };
   document.getElementById('s-lock').onchange = e => { cfg.lockXY = e.target.checked; saveCfg(); };
   document.getElementById('s-acc').oninput = e => { cfg.accel = clamp(parseFloat(e.target.value), 0, 1); syncSettingsUI(); saveCfg(); };
+  document.getElementById('s-sm').oninput = e => { cfg.smooth = clamp(parseFloat(e.target.value), 0, 1); syncSettingsUI(); saveCfg(); };
   document.getElementById('s-invy').onchange = e => { cfg.invertY = e.target.checked; saveCfg(); };
   document.querySelectorAll('.ch-style-btn').forEach(b => b.onclick = () => { if (b.dataset.style === 'block' && cfg.cross.style !== 'block') Object.assign(cfg.cross, { size: 10, gap: 4, color: '#d8ffff' }); cfg.cross.style = b.dataset.style; syncSettingsUI(); saveCfg(); });
   document.getElementById('c-size').oninput = e => { cfg.cross.size = clamp(parseInt(e.target.value, 10), 4, 24); syncSettingsUI(); saveCfg(); };
@@ -1630,9 +1685,12 @@
       if (timeLeft <= 0) { timeLeft = 0; endRound(); }
       const s = Math.max(0, Math.ceil(timeLeft));
       if (s !== shownSec) { shownSec = s; document.getElementById('hud-time').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
-      if (fireHeld && (cfg.mode === 'gridshot' || cfg.mode === 'movement')) { autoFireT -= dt; if (autoFireT <= 0) { autoFireT = cfg.mode === 'movement' ? 0.1 : 0.14; fireShot(); } }
+      if (fireHeld && (cfg.mode === 'gridshot' || isRifle())) { autoFireT -= dt; if (autoFireT <= 0) { autoFireT = isRifle() ? 0.1 : 0.14; fireShot(); } }
     }
 
+    // ให้มุมมองไล่ตามนิ้วอย่างนุ่มนวล (ไม่ขึ้นกับเฟรมเรต)
+    const k = cfg.smooth > 0 ? 1 - Math.exp(-dt / (cfg.smooth * 0.06)) : 1;
+    yaw += (aimYaw - yaw) * k; pitch += (aimPitch - pitch) * k;
     updateExtra(dt);
     if (use3D) {
       camera.rotation.y = yaw + recY;
